@@ -1,0 +1,33 @@
+{
+	"$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"factoryName": {
+			"value": "adf-gridflow-tf"
+		},
+		"ls_adls_properties_typeProperties_url": {
+			"value": "https://sagridflowtg.dfs.core.windows.net/"
+		},
+		"ls_azuresql_properties_typeProperties_server": {
+			"value": "sv-gridflow-tg.database.windows.net"
+		},
+		"ls_azuresql_properties_typeProperties_database": {
+			"value": "db-gridflow-tg"
+		},
+		"ls_azuresql_properties_typeProperties_userName": {
+			"value": "sqladmin"
+		},
+		"ls_entsoe_properties_typeProperties_url": {
+			"value": "https://web-api.tp.entsoe.eu/"
+		},
+		"ls_keyvault_properties_typeProperties_baseUrl": {
+			"value": "https://kv-gridflow-tg.vault.azure.net/"
+		},
+		"containerUri": {
+			"value": ""
+		},
+		"containerSasToken": {
+			"value": ""
+		}
+	}
+}
