@@ -1,0 +1,104 @@
+{
+	"name": "pl_entsoe_ingest",
+	"properties": {
+		"activities": [
+			{
+				"name": "Get ENTSOE token",
+				"type": "WebActivity",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": true,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"method": "GET",
+					"url": "https://kv-gridflow-tg.vault.azure.net/secrets/entsoe-token?api-version=7.4",
+					"authentication": {
+						"type": "MSI",
+						"resource": "https://vault.azure.net"
+					}
+				}
+			},
+			{
+				"name": "Copy ENTSOE to raw",
+				"type": "Copy",
+				"dependsOn": [
+					{
+						"activity": "Get ENTSOE token",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 3,
+					"retryIntervalInSeconds": 60,
+					"secureOutput": false,
+					"secureInput": true
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "BinarySource",
+						"storeSettings": {
+							"type": "HttpReadSettings",
+							"requestMethod": "GET"
+						},
+						"formatSettings": {
+							"type": "BinaryReadSettings"
+						}
+					},
+					"sink": {
+						"type": "BinarySink",
+						"storeSettings": {
+							"type": "AzureBlobFSWriteSettings"
+						}
+					},
+					"enableStaging": false
+				},
+				"inputs": [
+					{
+						"referenceName": "ds_entsoe_xml",
+						"type": "DatasetReference",
+						"parameters": {
+							"relativeUrl": {
+								"value": "@concat('api?documentType=A65&processType=A16&outBiddingZone_Domain=', pipeline().parameters.zone,\n'&periodStart=', formatDateTime(pipeline().parameters.day, 'yyyyMMdd'), '0000',\n'&periodEnd=', formatDateTime(adddays(pipeline().parameters.day, 1), 'yyyyMMdd'), '0000',\n'&securityToken=', activity('Get ENTSOE token').output.value)",
+								"type": "Expression"
+							}
+						}
+					}
+				],
+				"outputs": [
+					{
+						"referenceName": "ds_adls_raw",
+						"type": "DatasetReference",
+						"parameters": {
+							"folderPath": "@concat('entsoe/load/country=', pipeline().parameters.country, '/date=', pipeline().parameters.day)",
+							"fileName": "data.xml"
+						}
+					}
+				]
+			}
+		],
+		"parameters": {
+			"country": {
+				"type": "string",
+				"defaultValue": "RO"
+			},
+			"zone": {
+				"type": "string",
+				"defaultValue": "10YRO-TEL------P"
+			},
+			"day": {
+				"type": "string",
+				"defaultValue": "2026-11-28"
+			}
+		},
+		"annotations": []
+	}
+}
