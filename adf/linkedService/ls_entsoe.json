@@ -1,0 +1,12 @@
+{
+	"name": "ls_entsoe",
+	"properties": {
+		"annotations": [],
+		"type": "HttpServer",
+		"typeProperties": {
+			"url": "https://web-api.tp.entsoe.eu/",
+			"enableServerCertificateValidation": true,
+			"authenticationType": "Anonymous"
+		}
+	}
+}
