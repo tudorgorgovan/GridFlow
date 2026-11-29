@@ -1,0 +1,16 @@
+{
+	"name": "adf-gridflow-tf",
+	"properties": {
+		"trustModeClaimForMi": {
+			"value": "Disabled",
+			"editable": true,
+			"isExplicitlySet": false
+		}
+	},
+	"location": "polandcentral",
+	"identity": {
+		"type": "SystemAssigned",
+		"principalId": "a5bba50d-b84b-4956-8b24-8205edade114",
+		"tenantId": "2d8cc8ba-8dda-4334-9e5c-fac2092e9bac"
+	}
+}
