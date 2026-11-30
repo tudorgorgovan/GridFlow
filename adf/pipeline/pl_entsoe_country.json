@@ -1,5 +1,5 @@
 {
-	"name": "pl_entsoe_ingest",
+	"name": "pl_entsoe_country",
 	"properties": {
 		"activities": [
 			{
@@ -24,9 +24,41 @@
 				}
 			},
 			{
-				"name": "Copy ENTSOE to raw",
-				"type": "Copy",
+				"name": "Get datasets",
+				"type": "Lookup",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 2,
+					"retryIntervalInSeconds": 60,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "AzureSqlSource",
+						"sqlReaderQuery": "SELECT dataset_name, url_template FROM config.entsoe_dataset WHERE is_enabled = 1",
+						"queryTimeout": "02:00:00",
+						"partitionOption": "None"
+					},
+					"dataset": {
+						"referenceName": "ds_azuresql",
+						"type": "DatasetReference"
+					},
+					"firstRowOnly": false
+				}
+			},
+			{
+				"name": "For each dataset",
+				"type": "ForEach",
 				"dependsOn": [
+					{
+						"activity": "Get datasets",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					},
 					{
 						"activity": "Get ENTSOE token",
 						"dependencyConditions": [
@@ -34,55 +66,73 @@
 						]
 					}
 				],
-				"policy": {
-					"timeout": "0.12:00:00",
-					"retry": 3,
-					"retryIntervalInSeconds": 60,
-					"secureOutput": false,
-					"secureInput": true
-				},
 				"userProperties": [],
 				"typeProperties": {
-					"source": {
-						"type": "BinarySource",
-						"storeSettings": {
-							"type": "HttpReadSettings",
-							"requestMethod": "GET"
-						},
-						"formatSettings": {
-							"type": "BinaryReadSettings"
-						}
+					"items": {
+						"value": "@activity('Get datasets').output.value",
+						"type": "Expression"
 					},
-					"sink": {
-						"type": "BinarySink",
-						"storeSettings": {
-							"type": "AzureBlobFSWriteSettings"
+					"batchCount": 3,
+					"activities": [
+						{
+							"name": "Copy ENTSOE to raw_copy1",
+							"type": "Copy",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 3,
+								"retryIntervalInSeconds": 60,
+								"secureOutput": false,
+								"secureInput": true
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"source": {
+									"type": "BinarySource",
+									"storeSettings": {
+										"type": "HttpReadSettings",
+										"requestMethod": "GET"
+									},
+									"formatSettings": {
+										"type": "BinaryReadSettings"
+									}
+								},
+								"sink": {
+									"type": "BinarySink",
+									"storeSettings": {
+										"type": "AzureBlobFSWriteSettings"
+									}
+								},
+								"enableStaging": false
+							},
+							"inputs": [
+								{
+									"referenceName": "ds_entsoe_xml",
+									"type": "DatasetReference",
+									"parameters": {
+										"relativeUrl": {
+											"value": "@concat('api?', replace(item().url_template, '{zone}', pipeline().parameters.zone),\n'&periodStart=', formatDateTime(pipeline().parameters.day, 'yyyyMMdd'), '0000',\n'&periodEnd=', formatDateTime(adddays(pipeline().parameters.day, 1), 'yyyyMMdd'), '0000',\n'&securityToken=', activity('Get ENTSOE token').output.value)",
+											"type": "Expression"
+										}
+									}
+								}
+							],
+							"outputs": [
+								{
+									"referenceName": "ds_adls_raw",
+									"type": "DatasetReference",
+									"parameters": {
+										"folderPath": {
+											"value": "@concat('entsoe/', item().dataset_name, '/country=', pipeline().parameters.country, '/date=', pipeline().parameters.day)",
+											"type": "Expression"
+										},
+										"fileName": "data.xml"
+									}
+								}
+							]
 						}
-					},
-					"enableStaging": false
-				},
-				"inputs": [
-					{
-						"referenceName": "ds_entsoe_xml",
-						"type": "DatasetReference",
-						"parameters": {
-							"relativeUrl": {
-								"value": "@concat('api?documentType=A65&processType=A16&outBiddingZone_Domain=', pipeline().parameters.zone,\n'&periodStart=', formatDateTime(pipeline().parameters.day, 'yyyyMMdd'), '0000',\n'&periodEnd=', formatDateTime(adddays(pipeline().parameters.day, 1), 'yyyyMMdd'), '0000',\n'&securityToken=', activity('Get ENTSOE token').output.value)",
-								"type": "Expression"
-							}
-						}
-					}
-				],
-				"outputs": [
-					{
-						"referenceName": "ds_adls_raw",
-						"type": "DatasetReference",
-						"parameters": {
-							"folderPath": "@concat('entsoe/load/country=', pipeline().parameters.country, '/date=', pipeline().parameters.day)",
-							"fileName": "data.xml"
-						}
-					}
-				]
+					]
+				}
 			}
 		],
 		"parameters": {
